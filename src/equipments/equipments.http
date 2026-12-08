@@ -1,0 +1,52 @@
+@host = http://localhost:3000/v1
+
+### 1 อ่านรายการ แบ่งหน้า ต้องได้รหัส 200 (data 3 รายการ, total 10, totalPages 4)
+GET {{host}}/equipments?page=1&limit=3
+
+### 2 กรองสองเงื่อนไขพร้อมกัน ต้องได้รหัส 200 (เหลือ id 2)
+GET {{host}}/equipments?type=laptop&status=borrowed
+
+### 3 ค้นหาจากชื่อ ต้องได้รหัส 200 (เจอ id 1)
+GET {{host}}/equipments/search?q=canon
+
+### 4 อ่านรายตัว ต้องได้รหัส 200
+GET {{host}}/equipments/1
+
+### 5 สร้างอุปกรณ์ใหม่ ต้องได้รหัส 201 และได้ id เป็น 11
+POST {{host}}/equipments
+Content-Type: application/json
+
+{
+  "name": "โปรเจกเตอร์ Optoma",
+  "type": "projector",
+  "status": "available",
+  "pricePerDay": 420,
+  "year": 2567
+}
+
+### 6 แก้สถานะอุปกรณ์ที่ 11 ต้องได้รหัส 200 (เขตข้อมูลอื่นคงเดิม)
+PATCH {{host}}/equipments/11
+Content-Type: application/json
+
+{ "status": "borrowed" }
+
+### 7 ลบอุปกรณ์ที่ 11 ต้องได้รหัส 204 และไม่มีส่วนเนื้อหา
+DELETE {{host}}/equipments/11
+
+### 8 อ่านอุปกรณ์ที่ลบไปแล้ว ต้องได้รหัส 404
+GET {{host}}/equipments/11
+
+### 9 ผิด: type ไม่อยู่ในรายการ ต้องได้รหัส 400
+GET {{host}}/equipments?type=printer
+
+### 10 ผิด: pricePerDay เกินช่วง 0 ถึง 5000 ต้องได้รหัส 400
+POST {{host}}/equipments
+Content-Type: application/json
+
+{ "name": "ทดสอบ", "type": "camera", "status": "available", "pricePerDay": 9999, "year": 2567 }
+
+### 11 ผิด: status ไม่อยู่ในรายการ ต้องได้รหัส 400
+POST {{host}}/equipments
+Content-Type: application/json
+
+{ "name": "ทดสอบ", "type": "camera", "status": "lost", "pricePerDay": 100, "year": 2567 }
