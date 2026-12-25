@@ -1,0 +1,21 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model Menu {
+  id         Int      @id @default(autoincrement())
+  name       String   @db.VarChar(120)
+  shop       String   @db.VarChar(60)
+  sku        String  @unique @db.VarChar(20)
+  category   String   @db.VarChar(30)
+  price      Decimal  @db.Decimal(10, 2)
+  spicyLevel Int
+  createdAt  DateTime @default(now())
+
+  @@map("menus")
+}

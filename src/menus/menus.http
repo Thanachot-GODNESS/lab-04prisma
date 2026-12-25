@@ -1,52 +1,240 @@
-@host = http://localhost:3000/v1
+# ชุดเทส API ของ menus (REST Client ใน VS Code)
+# รันจากบนลงล่าง บนฐานข้อมูลที่เพิ่ง seed (10 เมนู)
+@base = http://localhost:3000/v1/menus
 
-### 1 อ่านรายการ แบ่งหน้า ต้องได้รหัส 200 (data 3 รายการ, total 10, totalPages 4)
-GET {{host}}/menus?page=1&limit=3
+# ========== GET รายการ ==========
 
-### 2 กรองสองเงื่อนไขพร้อมกัน ต้องได้รหัส 200 (เหลือ id 5 และ 8)
-GET {{host}}/menus?shop=ร้านป้าแดง&maxPrice=40
+### 01 200: total 10, limit 10, price เป็นตัวเลข
+GET {{base}}
 
-### 3 ค้นหาจากชื่อร้านหรือชื่ออาหาร ต้องได้รหัส 200 (เจอ id 1, 3, 5, 8)
-GET {{host}}/menus/search?q=ป้าแดง
+### 02 200: ได้ 3 รายการ, totalPages 4
+GET {{base}}?limit=3
 
-### 4 อ่านรายตัว ต้องได้รหัส 200
-GET {{host}}/menus/1
+### 03 200: หน้าสุดท้าย มี id 10 รายการเดียว
+GET {{base}}?page=4&limit=3
 
-### 5 สร้างเมนูใหม่ ต้องได้รหัส 201 และได้ id เป็น 11
-POST {{host}}/menus
+### 04 200: เกินหน้าสุดท้าย data เป็น []
+GET {{base}}?page=99
+
+### 05 200: total 4 (id 1,3,5,8)
+GET {{base}}?shop=ร้านป้าแดง
+
+### 06 200: total 4 (id 1,2,7,10)
+GET {{base}}?category=rice
+
+### 07 200: total 2 (id 5,6)
+GET {{base}}?maxPrice=25
+
+### 08 200: total 0, totalPages 0
+GET {{base}}?maxPrice=0
+
+### 09 200: ได้ id 5 รายการเดียว
+GET {{base}}?shop=ร้านป้าแดง&category=drink
+
+### 10 400: maxPrice ว่าง
+GET {{base}}?maxPrice=
+
+### 11 400: maxPrice ติดลบ
+GET {{base}}?maxPrice=-1
+
+### 12 400: limit เกิน 50
+GET {{base}}?limit=51
+
+### 13 400: page เป็น 0
+GET {{base}}?page=0
+
+### 14 400: page ไม่ใช่ตัวเลข
+GET {{base}}?page=abc
+
+### 15 400: category ไม่มีในรายการ
+GET {{base}}?category=soup
+
+# ========== GET ค้นหา ==========
+
+### 16 200: ได้ 4 รายการ
+GET {{base}}/search?q=ป้าแดง
+
+### 17 200: ไม่สนตัวพิมพ์เล็กใหญ่ ได้ id 5
+GET {{base}}/search?q=THAI
+
+### 18 200: % เป็นอักขระธรรมดา data เป็น []
+GET {{base}}/search?q=%25
+
+### 19 200: ไม่พบ data เป็น []
+GET {{base}}/search?q=พิซซ่า
+
+### 20 400: ไม่ส่ง q
+GET {{base}}/search
+
+### 21 400: q มีแต่ช่องว่าง
+GET {{base}}/search?q=%20%20
+
+# ========== GET ตามรหัส ==========
+
+### 22 200: เมนู id 1
+GET {{base}}/1
+
+### 23 404: ไม่มีรหัสนี้
+GET {{base}}/999999
+
+### 24 400: id เป็นตัวอักษร
+GET {{base}}/abc
+
+### 25 400: id เป็นทศนิยม
+GET {{base}}/1.5
+
+### 26 400: id เกินช่วง INT
+GET {{base}}/2147483648
+
+# ========== POST ==========
+
+### 27 201: สร้างสำเร็จ (เก็บ id ไว้ใช้ต่อ)
+# @name created
+POST {{base}}
 Content-Type: application/json
 
-{
-  "name": "ส้มตำปู",
-  "shop": "ร้านป้าแดง",
-  "category": "rice",
-  "price": 55,
-  "spicyLevel": 4
-}
+{"name": "เมนูทดสอบ", "shop": "ร้านทดสอบ", "sku": "T-900", "category": "rice", "price": 55, "spicyLevel": 2}
 
-### 6 แก้ราคาเมนูที่ 11 ต้องได้รหัส 200 (เขตข้อมูลอื่นคงเดิม)
-PATCH {{host}}/menus/11
+@newId = {{created.response.body.id}}
+
+### 28 409: sku ซ้ำ
+POST {{base}}
+Content-Type: application/json
+
+{"name": "เมนูทดสอบ", "shop": "ร้านทดสอบ", "sku": "M-001", "category": "rice", "price": 55, "spicyLevel": 2}
+
+### 29 400: ไม่ส่ง name
+POST {{base}}
+Content-Type: application/json
+
+{"shop": "ร้านทดสอบ", "sku": "T-901", "category": "rice", "price": 55, "spicyLevel": 2}
+
+### 30 400: name มีแต่ช่องว่าง
+POST {{base}}
+Content-Type: application/json
+
+{"name": "   ", "shop": "ร้านทดสอบ", "sku": "T-901", "category": "rice", "price": 55, "spicyLevel": 2}
+
+### 31 400: name ยาว 121 อักขระ
+POST {{base}}
+Content-Type: application/json
+
+{"name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "shop": "ร้านทดสอบ", "sku": "T-901", "category": "rice", "price": 55, "spicyLevel": 2}
+
+### 32 400: sku ยาว 21 อักขระ
+POST {{base}}
+Content-Type: application/json
+
+{"name": "เมนูทดสอบ", "shop": "ร้านทดสอบ", "sku": "SSSSSSSSSSSSSSSSSSSSS", "category": "rice", "price": 55, "spicyLevel": 2}
+
+### 33 400: price ต่ำกว่า 10
+POST {{base}}
+Content-Type: application/json
+
+{"name": "เมนูทดสอบ", "shop": "ร้านทดสอบ", "sku": "T-901", "category": "rice", "price": 9, "spicyLevel": 2}
+
+### 34 400: price เกิน 500
+POST {{base}}
+Content-Type: application/json
+
+{"name": "เมนูทดสอบ", "shop": "ร้านทดสอบ", "sku": "T-901", "category": "rice", "price": 501, "spicyLevel": 2}
+
+### 35 400: price เป็นทศนิยม
+POST {{base}}
+Content-Type: application/json
+
+{"name": "เมนูทดสอบ", "shop": "ร้านทดสอบ", "sku": "T-901", "category": "rice", "price": 45.5, "spicyLevel": 2}
+
+### 36 400: price เป็นข้อความ
+POST {{base}}
+Content-Type: application/json
+
+{"name": "เมนูทดสอบ", "shop": "ร้านทดสอบ", "sku": "T-901", "category": "rice", "price": "50", "spicyLevel": 2}
+
+### 37 400: spicyLevel เกิน 5
+POST {{base}}
+Content-Type: application/json
+
+{"name": "เมนูทดสอบ", "shop": "ร้านทดสอบ", "sku": "T-901", "category": "rice", "price": 55, "spicyLevel": 6}
+
+### 38 400: category ผิด
+POST {{base}}
+Content-Type: application/json
+
+{"name": "เมนูทดสอบ", "shop": "ร้านทดสอบ", "sku": "T-901", "category": "soup", "price": 55, "spicyLevel": 2}
+
+### 39 400: drink ห้ามเผ็ด
+POST {{base}}
+Content-Type: application/json
+
+{"name": "เมนูทดสอบ", "shop": "ร้านทดสอบ", "sku": "T-901", "category": "drink", "price": 55, "spicyLevel": 2}
+
+### 40 201: price 10 (ขอบล่าง) และ id ที่แอบส่งมาถูกตัดทิ้ง
+# @name drink
+POST {{base}}
+Content-Type: application/json
+
+{ "id": 1, "name": "น้ำเปล่า", "shop": "ร้านทดสอบ", "sku": "T-902", "category": "drink", "price": 10, "spicyLevel": 0 }
+
+@drinkId = {{drink.response.body.id}}
+
+# ========== PATCH ==========
+
+### 41 200: price เป็น 500 (ขอบบน)
+PATCH {{base}}/{{newId}}
+Content-Type: application/json
+
+{ "price": 500 }
+
+### 42 400: body ว่าง
+PATCH {{base}}/{{newId}}
+Content-Type: application/json
+
+{}
+
+### 43 400: มีฟิลด์แปลกปลอม
+PATCH {{base}}/{{newId}}
+Content-Type: application/json
+
+{ "id": 1 }
+
+### 44 400: spicyLevel เกิน 5
+PATCH {{base}}/{{newId}}
+Content-Type: application/json
+
+{ "spicyLevel": 6 }
+
+### 45 409: เปลี่ยน sku ไปซ้ำ
+PATCH {{base}}/{{newId}}
+Content-Type: application/json
+
+{ "sku": "M-001" }
+
+### 46 404: ไม่มีรหัสนี้
+PATCH {{base}}/999999
 Content-Type: application/json
 
 { "price": 60 }
 
-### 7 ลบเมนูที่ 11 ต้องได้รหัส 204 และไม่มีส่วนเนื้อหา
-DELETE {{host}}/menus/11
-
-### 8 อ่านเมนูที่ลบไปแล้ว ต้องได้รหัส 404
-GET {{host}}/menus/11
-
-### 9 ผิด: maxPrice ไม่ใช่จำนวนเต็ม ต้องได้รหัส 400
-GET {{host}}/menus?maxPrice=abc
-
-### 10 ผิด: ราคาเกินช่วง 10 ถึง 500 ต้องได้รหัส 400
-POST {{host}}/menus
+### 47 ควรได้ 400 แต่โค้ดตอนนี้จะได้ 200: ทำให้ drink เผ็ด
+PATCH {{base}}/{{drinkId}}
 Content-Type: application/json
 
-{ "name": "ทดสอบ", "shop": "ร้านทดสอบ", "category": "rice", "price": 9999, "spicyLevel": 0 }
+{ "spicyLevel": 3 }
 
-### 11 ผิด: category ไม่อยู่ในรายการ ต้องได้รหัส 400
-POST {{host}}/menus
-Content-Type: application/json
+# ========== DELETE (ลบข้อมูลทดสอบ) ==========
 
-{ "name": "ทดสอบ", "shop": "ร้านทดสอบ", "category": "pizza", "price": 50, "spicyLevel": 0 }
+### 48 204: ลบสำเร็จ
+DELETE {{base}}/{{newId}}
+
+### 49 404: ลบซ้ำ
+DELETE {{base}}/{{newId}}
+
+### 50 404: อ่านหลังลบ
+GET {{base}}/{{newId}}
+
+### 51 204: ลบเครื่องดื่มทดสอบ
+DELETE {{base}}/{{drinkId}}
+
+### 52 400: id เป็นตัวอักษร
+DELETE {{base}}/abc
